@@ -38,6 +38,8 @@ npm install versionkit
 | `url` | URL path prefix | `/v2/users` |
 | `accept` | Accept header media type | `application/vnd.api.v2+json` |
 
+`defaultVersion` applies when the configured strategy extracts no version. An explicit version without a registered handler returns HTTP 400 instead of silently falling back. For the `header` strategy, setting `headerName` replaces the default `Api-Version` header name.
+
 ## Usage
 
 ### Header Strategy
