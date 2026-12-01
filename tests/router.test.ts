@@ -77,6 +77,41 @@ describe("VersionRouter", () => {
     assert.equal(await res.text(), "default-v1");
   });
 
+  it("uses a custom version header and defaults only when it is absent", async () => {
+    const router = createVersionRouter({
+      defaultVersion: "1",
+      headerName: "X-API-Version",
+      strategy: "header",
+      versions: { "1": {}, "2": {} },
+    });
+    router
+      .handle("1", () => new Response("default-v1"))
+      .handle("2", () => new Response("v2"));
+    const middleware = router.middleware();
+
+    const defaultResponse = await middleware(
+      new Request("http://localhost/users", { headers: { "Api-Version": "2" } })
+    );
+    assert.equal(await defaultResponse.text(), "default-v1");
+
+    const explicit = await middleware(
+      new Request("http://localhost/users", {
+        headers: { "X-API-Version": "2" },
+      })
+    );
+    assert.equal(await explicit.text(), "v2");
+
+    const unsupported = await middleware(
+      new Request("http://localhost/users", {
+        headers: { "X-API-Version": "3" },
+      })
+    );
+    assert.equal(unsupported.status, 400);
+    assert.deepEqual(await unsupported.json(), {
+      error: "Unsupported API version: 3",
+    });
+  });
+
   it("returns 400 when no version found and no default", async () => {
     const router = createVersionRouter({
       strategy: "header",
