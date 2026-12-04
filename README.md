@@ -128,6 +128,8 @@ Deprecation: @1735689600
 
 When no date is specified but the version is deprecated, the earlier of response time and the configured Sunset is used as the effective deprecation date in the same `@<Unix timestamp>` format. Set `deprecatedSince` to announce a fixed date. Status-zero responses (such as `Response.error()` or opaque browser responses) and runtime WebSocket upgrade responses pass through unchanged because the standard Response constructor cannot reconstruct them.
 
+Both `sunset` and `deprecatedSince`, when supplied, must be valid `Date` objects. Invalid dates throw a `RangeError` before deprecation headers are modified.
+
 ## Framework Integration
 
 ### Hono
