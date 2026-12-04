@@ -4,6 +4,15 @@ export function applyDeprecationHeaders(
   headers: Headers,
   config: DeprecationConfig
 ): void {
+  const sunsetAt = config.sunset?.getTime();
+  const deprecatedSince = config.deprecatedSince?.getTime();
+  if (sunsetAt !== undefined && !Number.isFinite(sunsetAt)) {
+    throw new RangeError("sunset must be a valid Date");
+  }
+  if (deprecatedSince !== undefined && !Number.isFinite(deprecatedSince)) {
+    throw new RangeError("deprecatedSince must be a valid Date");
+  }
+
   // RFC 8594: Sunset header (HTTP-date format)
   if (config.sunset) {
     headers.set("Sunset", config.sunset.toUTCString());
@@ -11,8 +20,8 @@ export function applyDeprecationHeaders(
 
   // RFC 9745: Deprecation header (Unix timestamp)
   const deprecatedAt =
-    config.deprecatedSince?.getTime() ??
-    Math.min(Date.now(), config.sunset?.getTime() ?? Number.POSITIVE_INFINITY);
+    deprecatedSince ??
+    Math.min(Date.now(), sunsetAt ?? Number.POSITIVE_INFINITY);
   const timestamp = Math.floor(deprecatedAt / 1000);
   headers.set("Deprecation", `@${timestamp}`);
 

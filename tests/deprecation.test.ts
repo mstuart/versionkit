@@ -58,6 +58,31 @@ describe("applyDeprecationHeaders", () => {
       '<https://docs.example.com/changelog>; rel="deprecation"'
     );
   });
+
+  it("rejects invalid Sunset dates before modifying headers", () => {
+    const headers = new Headers({ Sunset: "Mon, 01 Jun 2026 00:00:00 GMT" });
+    assert.throws(
+      () => applyDeprecationHeaders(headers, { sunset: new Date(Number.NaN) }),
+      { message: "sunset must be a valid Date", name: "RangeError" }
+    );
+    assert.equal(headers.get("Sunset"), "Mon, 01 Jun 2026 00:00:00 GMT");
+    assert.equal(headers.get("Deprecation"), null);
+  });
+
+  it("rejects invalid deprecation dates before modifying headers", () => {
+    const headers = new Headers({ Link: '<https://example.com>; rel="next"' });
+    assert.throws(
+      () =>
+        applyDeprecationHeaders(headers, {
+          deprecatedSince: new Date(Number.NaN),
+          sunset: new Date("2026-06-01T00:00:00Z"),
+        }),
+      { message: "deprecatedSince must be a valid Date", name: "RangeError" }
+    );
+    assert.equal(headers.get("Sunset"), null);
+    assert.equal(headers.get("Deprecation"), null);
+    assert.equal(headers.get("Link"), '<https://example.com>; rel="next"');
+  });
 });
 
 describe("VersionRouter deprecation integration", () => {
