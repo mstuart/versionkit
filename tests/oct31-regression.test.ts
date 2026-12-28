@@ -20,6 +20,7 @@ it("ignores dotted producer segments beginning with v", () => {
   for (const [value, expected] of [
     ["application/vnd.my.vendor.v2+json", "v2"],
     ["application/vnd.acme.video.v1+json", "v1"],
+    ["application/vnd.api.vBeta.preview.v2+json", "vBeta.preview.v2"],
   ]) {
     assert.equal(
       extractFromAccept(
