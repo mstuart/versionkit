@@ -1,4 +1,5 @@
 const MEDIA_TOKEN_PATTERN = /^[a-z0-9!#$%&'*+.^_`|~-]+$/i;
+const VERSION_MARKER_PATTERN = /\.[vV](?=[0-9A-Z])/u;
 const QUALITY_PARAMETER_PATTERN = /^q\s*=\s*(.*)$/i;
 const QUALITY_VALUE_PATTERN = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
 
@@ -42,8 +43,13 @@ function extractMediaVersion(mediaType: string): string | null {
   if (!MEDIA_TOKEN_PATTERN.test(subtype)) {
     return null;
   }
-  // Later .v segments belong to the existing version identifier.
-  const versionMarker = subtype.toLowerCase().indexOf(".v");
+  // Prefer a .v segment followed by a digit or uppercase letter so producer
+  // segments like ".vendor" are not mistaken for the version marker while
+  // dotted versions like "vBeta.preview.v2" keep their original start. Later
+  // .v segments belong to the existing version identifier.
+  const lowerSubtype = subtype.toLowerCase();
+  const versionMarker =
+    subtype.match(VERSION_MARKER_PATTERN)?.index ?? lowerSubtype.indexOf(".v");
   const suffix = subtype.indexOf("+", versionMarker + 2);
   if (
     versionMarker < 1 ||
