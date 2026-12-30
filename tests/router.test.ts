@@ -42,6 +42,21 @@ describe("VersionRouter", () => {
     assert.equal(await res.text(), "url-v2");
   });
 
+  it("routes a percent-encoded URL version to the matching handler", async () => {
+    const router = createVersionRouter({
+      strategy: "url",
+      versions: { café: {} },
+    });
+    router.handle("café", () => new Response("accepted"));
+
+    const response = await router.middleware()(
+      new Request("http://localhost/vcaf%C3%A9/users")
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "accepted");
+  });
+
   it("dispatches to correct handler for accept strategy", async () => {
     const router = createVersionRouter({
       strategy: "accept",
