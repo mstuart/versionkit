@@ -27,6 +27,60 @@ describe("VersionRouter", () => {
     assert.equal(await res.text(), "v2");
   });
 
+  it("varies explicit and fallback versions by the configured request header", async () => {
+    const router = createVersionRouter({
+      defaultVersion: "1",
+      headerName: "X-API-Version",
+      strategy: "header",
+      versions: { "1": {}, "2": {} },
+    });
+    router
+      .handle(
+        "1",
+        () => new Response("default", { headers: { Vary: "Origin" } })
+      )
+      .handle(
+        "2",
+        () => new Response("selected", { headers: { Vary: "x-api-version" } })
+      );
+    const middleware = router.middleware();
+
+    const fallback = await middleware(new Request("http://localhost/users"));
+    assert.equal(fallback.headers.get("Vary"), "Origin, X-API-Version");
+    assert.equal(await fallback.text(), "default");
+
+    const explicit = await middleware(
+      new Request("http://localhost/users", {
+        headers: { "X-API-Version": "2" },
+      })
+    );
+    assert.equal(explicit.headers.get("Vary"), "x-api-version");
+    assert.equal(await explicit.text(), "selected");
+  });
+
+  it("varies Accept routes and preserves immutable response headers", async () => {
+    const router = createVersionRouter({
+      strategy: "accept",
+      versions: { v2: {} },
+    });
+    router.handle("v2", () =>
+      Response.redirect("http://localhost/new-location")
+    );
+
+    const response = await router.middleware()(
+      new Request("http://localhost/users", {
+        headers: { Accept: "application/vnd.api.v2+json" },
+      })
+    );
+
+    assert.equal(response.headers.get("Vary"), "Accept");
+    assert.equal(
+      response.headers.get("Location"),
+      "http://localhost/new-location"
+    );
+    assert.equal(response.status, 302);
+  });
+
   it("dispatches to correct handler for url strategy", async () => {
     const router = createVersionRouter({
       strategy: "url",
@@ -39,6 +93,7 @@ describe("VersionRouter", () => {
 
     const mw = router.middleware();
     const res = await mw(new Request("http://localhost/v2/users"));
+    assert.equal(res.headers.get("Vary"), null);
     assert.equal(await res.text(), "url-v2");
   });
 
