@@ -8,6 +8,40 @@ import type {
   VersionStrategy,
 } from "./types.js";
 
+function varyByVersionHeader(response: Response, header: string): Response {
+  if (response.status < 200) {
+    return response;
+  }
+
+  const vary = response.headers.get("Vary") ?? "";
+  const versionHeader = header.toLowerCase();
+  if (
+    vary.split(",").some((name) => {
+      const field = name.trim().toLowerCase();
+      return field === "*" || field === versionHeader;
+    })
+  ) {
+    return response;
+  }
+
+  try {
+    response.headers.append("Vary", header);
+    return response;
+  } catch (error) {
+    if (!(error instanceof TypeError)) {
+      throw error;
+    }
+  }
+
+  const headers = new Headers(response.headers);
+  headers.append("Vary", header);
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+}
+
 export interface VersionRouterOptions {
   defaultVersion?: string;
   headerName?: string;
@@ -82,17 +116,27 @@ export class VersionRouter {
         );
       }
 
-      const response = await handler(req);
+      let response = await handler(req);
 
       const versionConfig = this.opts.versions[version];
       if (versionConfig?.deprecated && response.status >= 200) {
         const headers = new Headers(response.headers);
         applyDeprecationHeaders(headers, versionConfig.deprecation ?? {});
-        return new Response(response.body, {
+        response = new Response(response.body, {
           headers,
           status: response.status,
           statusText: response.statusText,
         });
+      }
+
+      if (this.opts.strategy === "header") {
+        return varyByVersionHeader(
+          response,
+          this.opts.headerName ?? "Api-Version"
+        );
+      }
+      if (this.opts.strategy === "accept") {
+        return varyByVersionHeader(response, "Accept");
       }
 
       return response;

@@ -102,6 +102,10 @@ router
 // Accept: application/vnd.api.v2+json -> dispatches to "v2" handler
 ```
 
+Responses from version handlers include the selecting request header in
+`Vary` when routing by `Accept` or by a version header. Existing `Vary`
+fields are preserved. URL-path routing already varies by URL.
+
 ## RFC Compliance
 
 ### RFC 8594 - Sunset Header
